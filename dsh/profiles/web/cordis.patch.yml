@@ -53,3 +53,7 @@
   name: dsh-pdf-markdown
   config:
     url: http://elitedesk:8765
+- id: ui-chat
+  name: "@deepseek-ai/dsh-client-ui-chat"
+  config:
+    foldedReplies: final
