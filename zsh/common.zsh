@@ -53,8 +53,33 @@ bindkey '^L' autosuggest-accept
 
 # radio/music settings
 alias abc='mpv --no-video https://mediaserviceslive.akamaized.net/hls/live/2038311/newsradio/index.m3u8'
-alias bgm="mpv --volume=46 --no-video --loop-playlist --shuffle --volume-max=300 --display-tags= --script-opts=stats-key_page_0=6 --script=$HOME/repos/dotfiles/zsh/scripts/auto-stats.lua 'https://www.youtube.com/playlist?list=PLkVD01XL1G9LNt5iprsJYrqOcqtYNUh3e'"
-alias music="mpv --volume=70 --no-video --loop-playlist --shuffle --volume-max=300 --display-tags= --script-opts=stats-key_page_0=6 --script=$HOME/repos/dotfiles/zsh/scripts/auto-stats.lua 'https://www.youtube.com/playlist?list=PLkVD01XL1G9JAFImX9SrKa_GXQxRuESuU'"
+
+# mpv shells out to yt-dlp once per track. The PyInstaller one-file yt-dlp in
+# ~/.local/bin takes ~25 s just to unpack itself on every call, which is why
+# bgm/music sat silent for a minute, so prefer a fast Homebrew build. The
+# default player clients now return 403 URLs for these playlists, so pin the
+# android client, which still hands out playable streams.
+_ytdl_fast() {
+    local p
+    for p in /opt/homebrew/opt/yt-dlp/bin/yt-dlp \
+             /usr/local/opt/yt-dlp/bin/yt-dlp; do
+        [[ -x $p ]] && { print -r -- $p; return 0; }
+    done
+    command -v yt-dlp
+}
+
+_mpv_stream() {
+    local volume=$1
+    shift
+    mpv --volume=$volume --no-video --loop-playlist --shuffle --volume-max=300 \
+        --display-tags= --script="$HOME/repos/dotfiles/zsh/scripts/auto-stats.lua" \
+        --script-opts="stats-key_page_0=6,ytdl_hook-ytdl_path=$(_ytdl_fast)" \
+        --ytdl-raw-options=extractor-args=youtube:player_client=android \
+        "$@"
+}
+
+alias bgm="_mpv_stream 46 'https://www.youtube.com/playlist?list=PLkVD01XL1G9LNt5iprsJYrqOcqtYNUh3e'"
+alias music="_mpv_stream 70 'https://www.youtube.com/playlist?list=PLkVD01XL1G9JAFImX9SrKa_GXQxRuESuU'"
 
 # Opencode settings
 export OPENCODE_ENABLE_EXA=1
